@@ -54,6 +54,47 @@ document.addEventListener('DOMContentLoaded', () => {
         revealObserver.observe(element);
     });
 
+    const statNumbers = document.querySelectorAll('.stat-number[data-count-target]');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const numberFormatter = new Intl.NumberFormat('es-CL');
+        const statsObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) {
+                    return;
+                }
+
+                const element = entry.target;
+                const target = Number(element.dataset.countTarget);
+                const suffix = element.dataset.countSuffix || '';
+                const startTime = performance.now();
+                const duration = 1400;
+
+                const updateCount = currentTime => {
+                    const progress = Math.min((currentTime - startTime) / duration, 1);
+                    const easedProgress = 1 - Math.pow(1 - progress, 3);
+                    element.textContent = `${numberFormatter.format(Math.round(target * easedProgress))}${suffix}`;
+
+                    if (progress < 1) {
+                        requestAnimationFrame(updateCount);
+                    }
+                };
+
+                requestAnimationFrame(updateCount);
+                observer.unobserve(element);
+            });
+        }, { threshold: 0.6 });
+
+        statNumbers.forEach(element => statsObserver.observe(element));
+    }
+
+    const contactFormPanel = document.querySelector('.contact-form-panel');
+    if (contactFormPanel) {
+        const contactFormObserver = new IntersectionObserver(([entry]) => {
+            document.body.classList.toggle('form-in-view', entry.isIntersecting);
+        });
+        contactFormObserver.observe(contactFormPanel);
+    }
+
     // 3. Menú móvil toggle y cierre automático
     const menuToggle = document.getElementById('menu-toggle');
     const navMenu = document.getElementById('nav-menu');
@@ -106,78 +147,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const coinOverlay = document.getElementById('coin-overlay');
     const coinElement = document.querySelector('.coin');
     const coinCloseBtn = document.getElementById('coin-close-btn');
-    const coinSound = document.getElementById('coin-sound');
-    const pageAudio = document.getElementById('page-audio');
-    const musicToggle = document.getElementById('music-toggle');
-
-    function updateMusicButton(isPlaying) {
-        if (!musicToggle) {
-            return;
-        }
-
-        const icon = musicToggle.querySelector('i');
-        if (icon) {
-            icon.classList.toggle('fa-volume-high', isPlaying);
-            icon.classList.toggle('fa-volume-xmark', !isPlaying);
-        }
-
-        musicToggle.setAttribute(
-            'aria-label',
-            isPlaying ? 'Pausar música de fondo' : 'Activar música de fondo'
-        );
-    }
-
-    function tryPlayPageAudio() {
-        if (!pageAudio) {
-            return;
-        }
-
-        pageAudio.volume = 0.35;
-        const playResult = pageAudio.play();
-
-        if (playResult && typeof playResult.catch === 'function') {
-            playResult.catch(() => {
-                updateMusicButton(false);
-            });
-        }
-
-        updateMusicButton(!pageAudio.paused);
-    }
-
-    if (pageAudio) {
-        tryPlayPageAudio();
-
-        const resumeAudio = () => {
-            if (pageAudio.paused) {
-                tryPlayPageAudio();
-            }
-        };
-
-        document.addEventListener('pointerdown', resumeAudio, { once: true });
-        document.addEventListener('touchstart', resumeAudio, { once: true });
-        document.addEventListener('keydown', resumeAudio, { once: true });
-    }
-
-    if (musicToggle && pageAudio) {
-        musicToggle.addEventListener('click', () => {
-            if (pageAudio.paused) {
-                pageAudio.play().catch(() => {
-                    // Si el navegador bloquea la reproducción, se mantiene el botón disponible.
-                });
-            } else {
-                pageAudio.pause();
-            }
-
-            updateMusicButton(!pageAudio.paused);
-        });
-
-        pageAudio.addEventListener('play', () => updateMusicButton(true));
-        pageAudio.addEventListener('pause', () => updateMusicButton(false));
-        updateMusicButton(!pageAudio.paused);
-    }
 
     /**
-     * Muestra el overlay con la animación de moneda y reproduce el sonido.
+     * Muestra el overlay con la animación de moneda.
      */
     function showCoinAnimation() {
         // Resetear estados previos
@@ -185,14 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Activar overlay
         coinOverlay.classList.add('active');
-
-        // Reproducir sonido de moneda
-        if (coinSound) {
-            coinSound.currentTime = 0;
-            coinSound.play().catch(() => {
-                // Autoplay bloqueado por el navegador, ignorar silenciosamente
-            });
-        }
 
         // Iniciar giro de moneda con un pequeño delay para que el overlay se vea primero
         requestAnimationFrame(() => {
@@ -215,10 +179,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Resetear todo después de que termine la transición de cierre
         setTimeout(() => {
             coinElement.classList.remove('spinning', 'landed');
-            if (coinSound) {
-                coinSound.pause();
-                coinSound.currentTime = 0;
-            }
         }, 400);
     }
 
