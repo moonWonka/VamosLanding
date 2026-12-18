@@ -102,11 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const formResult = document.getElementById('form-result');
     const submitBtn = document.getElementById('submit-btn');
 
-    // Coin flip overlay elements
-    const coinOverlay = document.getElementById('coin-overlay');
-    const coinElement = document.querySelector('.coin');
-    const coinCloseBtn = document.getElementById('coin-close-btn');
-    const coinSound = document.getElementById('coin-sound');
+    // Eliminar variables de moneda
     const pageAudio = document.getElementById('page-audio');
     const musicToggle = document.getElementById('music-toggle');
 
@@ -176,72 +172,88 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMusicButton(!pageAudio.paused);
     }
 
-    /**
-     * Muestra el overlay con la animación de moneda y reproduce el sonido.
-     */
-    function showCoinAnimation() {
-        // Resetear estados previos
-        coinElement.classList.remove('spinning', 'landed');
-
-        // Activar overlay
-        coinOverlay.classList.add('active');
-
-        // Reproducir sonido de moneda
-        if (coinSound) {
-            coinSound.currentTime = 0;
-            coinSound.play().catch(() => {
-                // Autoplay bloqueado por el navegador, ignorar silenciosamente
+    // 5. Animación de contadores numéricos
+    const stats = document.querySelectorAll('.stat-number');
+    let hasAnimatedStats = false;
+    
+    const statsObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting && !hasAnimatedStats) {
+                hasAnimatedStats = true;
+                stats.forEach(stat => {
+                    const target = +stat.getAttribute('data-target');
+                    const suffix = stat.getAttribute('data-suffix');
+                    const duration = 2000;
+                    let startTimestamp = null;
+                    const step = (timestamp) => {
+                        if (!startTimestamp) startTimestamp = timestamp;
+                        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                        const current = Math.floor(progress * target);
+                        
+                        let displayVal = current;
+                        if (target >= 1000) {
+                            displayVal = (current / 1000).toFixed(3);
+                        }
+                        
+                        stat.innerText = displayVal + suffix;
+                        if (progress < 1) {
+                            window.requestAnimationFrame(step);
+                        } else {
+                            // Ensure final value is exact
+                            stat.innerText = (target >= 1000 ? (target / 1000).toFixed(3) : target) + suffix;
+                        }
+                    };
+                    window.requestAnimationFrame(step);
+                });
+            }
+        });
+    }, { threshold: 0.5 });
+    
+    const statsContainer = document.querySelector('.stats-container');
+    if (statsContainer) {
+        statsObserver.observe(statsContainer);
+    }
+    
+    // Test animation button
+    const testAnimBtn = document.getElementById('test-anim-btn');
+    if (testAnimBtn) {
+        testAnimBtn.addEventListener('click', () => {
+            Swal.fire({
+                title: '¡Ya vamos en camino!',
+                html: `
+                    <div class="van-animation-container">
+                        <div class="road-line"></div>
+                        <img id="animated-van" src="Images/van_sprite_new_1_1784229138536.png" class="van-moving" alt="Van en camino">
+                    </div>
+                    <p style="margin-top: 1rem; color: #cbd5e1;">Nos pondremos en contacto a la brevedad para coordinar su requerimiento.</p>
+                `,
+                showConfirmButton: true,
+                confirmButtonText: 'Continuar',
+                confirmButtonColor: '#0ea5e9',
+                background: '#1e293b',
+                color: '#f8fafc',
+                customClass: {
+                    popup: 'swal-van-popup'
+                },
+                didOpen: () => {
+                    const vanImg = document.getElementById('animated-van');
+                    const frames = [
+                        'Images/van_sprite_new_1_1784229138536.png',
+                        'Images/van_sprite_new_2_1784229149582.png',
+                        'Images/van_sprite_new_3_1784229159843.png'
+                    ];
+                    let frameIdx = 0;
+                    window.vanAnimationInterval = setInterval(() => {
+                        frameIdx = (frameIdx + 1) % frames.length;
+                        if (vanImg) vanImg.src = frames[frameIdx];
+                    }, 150); // Cambia el sprite cada 150ms
+                },
+                willClose: () => {
+                    if (window.vanAnimationInterval) clearInterval(window.vanAnimationInterval);
+                }
             });
-        }
-
-        // Iniciar giro de moneda con un pequeño delay para que el overlay se vea primero
-        requestAnimationFrame(() => {
-            coinElement.classList.add('spinning');
-        });
-
-        // Después de que termine la animación de giro, agregar efecto de brillo pulsante
-        setTimeout(() => {
-            coinElement.classList.remove('spinning');
-            coinElement.classList.add('landed');
-        }, 2100);
-    }
-
-    /**
-     * Cierra el overlay y resetea la animación.
-     */
-    function closeCoinOverlay() {
-        coinOverlay.classList.remove('active');
-
-        // Resetear todo después de que termine la transición de cierre
-        setTimeout(() => {
-            coinElement.classList.remove('spinning', 'landed');
-            if (coinSound) {
-                coinSound.pause();
-                coinSound.currentTime = 0;
-            }
-        }, 400);
-    }
-
-    // Event listener para cerrar el overlay
-    if (coinCloseBtn) {
-        coinCloseBtn.addEventListener('click', closeCoinOverlay);
-    }
-
-    // Cerrar al hacer click fuera del contenido
-    if (coinOverlay) {
-        coinOverlay.addEventListener('click', (e) => {
-            if (e.target === coinOverlay) {
-                closeCoinOverlay();
-            }
         });
     }
-
-    // Cerrar con tecla Escape
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && coinOverlay && coinOverlay.classList.contains('active')) {
-            closeCoinOverlay();
-        }
-    });
 
     if (cotizacionForm && formResult && submitBtn) {
         cotizacionForm.addEventListener('submit', function(e) {
@@ -271,10 +283,43 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(async (response) => {
                 let json = await response.json();
                 if (response.status == 200) {
-                    // Éxito — ocultar mensaje de texto y mostrar animación de moneda
+                    // Éxito — mostrar animación de van en movimiento
                     formResult.style.display = "none";
                     cotizacionForm.reset();
-                    showCoinAnimation();
+                    Swal.fire({
+                        title: '¡Ya vamos en camino!',
+                        html: `
+                            <div class="van-animation-container">
+                                <div class="road-line"></div>
+                                <img id="animated-van-submit" src="Images/van_sprite_new_1_1784229138536.png" class="van-moving" alt="Van en camino">
+                            </div>
+                            <p style="margin-top: 1rem; color: #cbd5e1;">Nos pondremos en contacto a la brevedad para coordinar su requerimiento.</p>
+                        `,
+                        showConfirmButton: true,
+                        confirmButtonText: 'Continuar',
+                        confirmButtonColor: '#0ea5e9',
+                        background: '#1e293b',
+                        color: '#f8fafc',
+                        customClass: {
+                            popup: 'swal-van-popup'
+                        },
+                        didOpen: () => {
+                            const vanImg = document.getElementById('animated-van-submit');
+                            const frames = [
+                                'Images/van_sprite_new_1_1784229138536.png',
+                                'Images/van_sprite_new_2_1784229149582.png',
+                                'Images/van_sprite_new_3_1784229159843.png'
+                            ];
+                            let frameIdx = 0;
+                            window.vanSubmitAnimationInterval = setInterval(() => {
+                                frameIdx = (frameIdx + 1) % frames.length;
+                                if (vanImg) vanImg.src = frames[frameIdx];
+                            }, 150);
+                        },
+                        willClose: () => {
+                            if (window.vanSubmitAnimationInterval) clearInterval(window.vanSubmitAnimationInterval);
+                        }
+                    });
                 } else {
                     // Error de la API de Web3Forms (ej. clave inválida)
                     console.log(response);

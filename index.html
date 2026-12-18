@@ -37,6 +37,8 @@
     <link rel="icon" type="image/png" href="Images/icono-van-trasparente.png">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 para alertas animadas (Check) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- Schema.org JSON-LD Structured Data for Local Business & Transportation Service -->
     <script type="application/ld+json">
@@ -134,15 +136,15 @@
                 <h2>El aliado logístico de grandes operadores en Pudahuel y Santiago</h2>
                 <div class="stats-container">
                     <div class="stat">
-                        <span class="stat-number">9</span>
+                        <span class="stat-number" data-target="9" data-suffix="">0</span>
                         <span>Años de Experiencia</span>
                     </div>
                     <div class="stat">
-                        <span class="stat-number">9.000+</span>
+                        <span class="stat-number" data-target="9000" data-suffix="+">0</span>
                         <span>Traslados Mensuales</span>
                     </div>
                     <div class="stat">
-                        <span class="stat-number">100%</span>
+                        <span class="stat-number" data-target="100" data-suffix="%">0</span>
                         <span>Cumplimiento MTT</span>
                     </div>
                 </div>
@@ -296,10 +298,15 @@
                                 <textarea id="mensaje" name="message" placeholder=" " required></textarea>
                                 <label for="mensaje">Mensaje / Requerimientos</label>
                             </div>
-                            <button type="submit" class="submit-btn" id="submit-btn">
-                                <span>Enviar Requerimiento</span>
-                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                            </button>
+                            <div style="display: flex; gap: 1rem;">
+                                <button type="submit" class="submit-btn" id="submit-btn" style="flex: 1;">
+                                    <span>Enviar Requerimiento</span>
+                                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="submit-btn" id="test-anim-btn" style="background: var(--text-muted); color: var(--primary); padding: 1.2rem;" title="Probar Animación">
+                                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                </button>
+                            </div>
                             <div id="form-result"></div>
                         </form>
                     </div>
@@ -325,35 +332,6 @@
     <button class="music-float" id="music-toggle" type="button" aria-label="Activar o pausar música de fondo">
         <i class="fa-solid fa-volume-high"></i>
     </button>
-
-    <!-- Overlay de éxito con animación de moneda -->
-    <div id="coin-overlay" class="coin-overlay">
-        <div class="coin-overlay-content">
-            <div class="coin-container">
-                <div class="coin">
-                    <div class="coin-front">
-                        <img src="Images/anima 2.0.png" alt="Enviado con éxito" class="coin-img">
-                    </div>
-                    <div class="coin-back">
-                        <img src="Images/anima 2.0.png" alt="Enviado con éxito" class="coin-img">
-                    </div>
-                </div>
-            </div>
-            <div class="coin-success-text">
-                <h3>¡Mensaje Enviado!</h3>
-                <p>Nos pondremos en contacto a la brevedad.</p>
-            </div>
-            <button class="coin-close-btn" id="coin-close-btn" type="button">
-                <span>Continuar</span>
-                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-            </button>
-        </div>
-    </div>
-
-    <!-- Audio efecto moneda -->
-    <audio id="coin-sound" preload="auto">
-        <source src="Music/chieuk-coin-257878.mp3" type="audio/mpeg">
-    </audio>
 
     <!-- Música de entrada / fondo -->
     <audio id="page-audio" preload="auto" loop>
